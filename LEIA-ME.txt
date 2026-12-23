@@ -1,4 +1,4 @@
-BÚSSOLA DE BAR v0.4
+BÚSSOLA DE BAR v0.5
 
 Publicar (uma vez só), igual ao Mexe:
 1. No GitHub, crie um repositório público chamado "bussola".
@@ -16,3 +16,4 @@ Declinação magnética: geomagnetism (Apache-2.0). Fontes Alfa Slab One e Archi
 SINUCA COMPARTILHADA
 Usa o mesmo Firebase do Mexe, na área /bussola. As regras do banco (Mexe + Bússola)
 estão em regras-firebase.json: Firebase > Realtime Database > Regras > colar > Publicar.
+Mapa de cadastro: Leaflet 1.9.4 (BSD-2-Clause) e imagens do OpenStreetMap.

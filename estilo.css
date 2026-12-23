@@ -30,3 +30,12 @@ dialog label{display:block;margin:14px 0 4px;font-weight:600}dialog input:not([t
 .chk{display:flex!important;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px}dialog .miudo{color:#5b5044}dialog button{border-color:#8a7d6c}
 .leves [aria-pressed=true]{background:var(--giz);color:var(--tinta);border-color:var(--giz)}
 #nuvem{display:block;margin-top:6px}
+.cadastro{display:flex;flex-wrap:wrap;gap:8px}.cadastro button{flex:1 1 100%}
+#dlgMapa{width:100vw;max-width:560px;height:100dvh;max-height:none;margin:0 auto;border-radius:0;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}
+#dlgMapa[open]{display:flex;flex-direction:column;gap:8px}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:8px}.topo h2{margin:0;font-size:19px}
+#mProcurar{display:flex;gap:8px}#mProcurar input{flex:1}#mMsg{font-size:14px;color:#5b5044;min-height:20px}
+.quadro{position:relative;flex:1;min-height:170px;border-radius:12px;overflow:hidden;background:#ddd6c4}#mapa{position:absolute;inset:0;z-index:0}
+.pino{position:absolute;left:50%;top:50%;width:34px;height:48px;transform:translate(-50%,-98%);pointer-events:none;z-index:1}
+#mForm label{margin:2px 0 4px}#mForm .chk{margin:0}#mForm .miudo{margin:0 0 8px}#mForm .forte{width:100%}#mDup{padding:8px 0}
+#recado{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:428px;margin:auto;background:var(--giz);color:var(--tinta);padding:12px 16px;border-radius:14px;box-shadow:0 4px 20px #0008;font-weight:600}

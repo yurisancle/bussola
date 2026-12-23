@@ -38,6 +38,11 @@ export function urlBusca({ lat, lon }, termo, raio, excluir = []) {
   if (excluir.length) q.exclude_place_ids = excluir.join(',');
   return 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams(q);
 }
+// Endereço digitado, com preferência (não exclusividade) para a região em volta.
+export function urlEndereco(texto, { lat, lon }) {
+  const d = .25, f = n => n.toFixed(4);
+  return 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: texto, format: 'jsonv2', limit: 1, 'accept-language': 'pt-BR', viewbox: [lon - d, lat + d, lon + d, lat - d].map(f).join(',') });
+}
 // Converte a resposta do Nominatim para o formato de etiquetas do OpenStreetMap.
 export const deNominatim = l => ({ elements: l.filter(x => x.osm_type && x.osm_id).map(x => ({ type: x.osm_type, id: x.osm_id, lat: +x.lat, lon: +x.lon,
   tags: { ...x.extratags, [x.category]: x.type, name: x.name, 'addr:street': x.address?.road, 'addr:housenumber': x.address?.house_number } })) });
