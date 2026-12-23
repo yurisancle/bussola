@@ -18,6 +18,7 @@ for d in D:
     e_bar = c in BAR or bool(NOME.search(n) and COMIDA.search(c)) or (mesa and (c in MESA or c in BAR or COMIDA.search(c) or NOME.search(n)))
     if not e_bar: motivo['não é bar'] += 1; continue
     if FORA.search(n): motivo['nome de outro ramo'] += 1; continue
+    if re.search(r'buf+et|festas|eventos|cerimonial|hotel|pousada', n, re.I) and not NOME.search(n): motivo['nome de outro ramo'] += 1; continue
     if (d['situacao'] or 'open') != 'open': motivo['fechado'] += 1; continue
     if (d['conf'] or 0) < (.4 if mesa else .5): motivo['confiança baixa'] += 1; continue
     if not d['rua'] and (d['conf'] or 0) < .7: motivo['sem endereço e pouco confiável'] += 1; continue
