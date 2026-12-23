@@ -1,8 +1,8 @@
-import * as L from './logica.js?v=0.8';
-import * as C from './compartilhado.js?v=0.8';
-import { juntarConhecidos, somarBase } from './sinucas.js?v=0.8';
-import { declinacao } from './declinacao.js?v=0.8';
-const VERSAO = '0.8', $ = id => document.getElementById(id);
+import * as L from './logica.js?v=0.9';
+import * as C from './compartilhado.js?v=0.9';
+import { juntarConhecidos, somarBase } from './sinucas.js?v=0.9';
+import { declinacao } from './declinacao.js?v=0.9';
+const VERSAO = '0.9', $ = id => document.getElementById(id);
 const espera = ms => new Promise(r => setTimeout(r, ms));
 // ?em=-19.9191,-43.9386 simula uma posição, para testar o app sem estar no lugar
 const EM = (new URLSearchParams(location.search).get('em') || '').split(',').map(Number), SIMULADO = EM.length === 2 && EM.every(Number.isFinite);
@@ -227,7 +227,7 @@ let relogio;
 function recado(t) { $('recado').textContent = t; $('recado').hidden = false; clearTimeout(relogio); relogio = setTimeout(() => { $('recado').hidden = true; }, 6000); }
 const mostrar = (b, t) => { if (filtro === 'sinuca' && !b.sinuca) trocar('todos'); escolher(b.id); scrollTo({ top: 0 }); recado(t + (L.distancia(pos, b) > 15000 ? ' Ele aparece quando você estiver a menos de 15 km.' : '')); };
 $('novoMapa').onclick = async () => {
-  const M = await import('./mapa.js?v=0.8').catch(() => null); if (!M) return recado('Não consegui abrir o mapa. Confira a internet.');
+  const M = await import('./mapa.js?v=0.9').catch(() => null); if (!M) return recado('Não consegui abrir o mapa. Confira a internet.');
   M.abrir({ pos: { ...pos }, sinuca: filtro === 'sinuca', pedir, bares: () => conhecidos,
     salvar: d => { const b = cadastrar(d); mostrar(b, `“${b.nome}” cadastrado.`); },
     jaExiste: (b, sinuca) => { for (const id of codigos(b)) delete marcas[id]?.oculto; escolher(b.id); if (sinuca) { alvoId = b.id; marcar({ sinuca: true }); } mostrar({ ...b, sinuca: b.sinuca || sinuca }, sinuca ? `Sinuca marcada em “${b.nome}”.` : `“${b.nome}” já estava na lista.`); } });
@@ -236,7 +236,7 @@ addEventListener('online', sincronizar); setInterval(() => { if (!document.hidde
 document.addEventListener('visibilitychange', async () => { if (!document.hidden) sincronizar(); if (!document.hidden && pos) try { await navigator.wakeLock?.request('screen'); } catch {} });
 
 // Lista pronta: vem junto com o app e funciona sem internet
-fetch('bares-bh.json?v=0.8').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+fetch('bares-bh.json?v=0.9').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
   area = j.area; abertos = j.bares.map(([id, nome, lat, lon, rua, s]) => ({ id, nome, lat, lon, rua, sinuca: !!s, provavel: !!s, horario: '' })); atualizar();
 }).catch(() => {}); // sem ela, vale a busca ao vivo
 $('versao').textContent = 'Versão ' + VERSAO; trocar(filtro); quadro();

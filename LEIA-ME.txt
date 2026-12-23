@@ -1,4 +1,4 @@
-BÚSSOLA DE BAR v0.8
+BÚSSOLA DE BAR v0.9
 
 Publicar (uma vez só), igual ao Mexe:
 1. No GitHub, crie um repositório público chamado "bussola".

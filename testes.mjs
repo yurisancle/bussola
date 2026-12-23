@@ -44,4 +44,8 @@ const s1 = somarBase([{ id: 'n1', nome: 'Top Bar', lat: 1, lon: 1, sinuca: false
 assert.deepEqual(s1.map(b => [b.id, b.sinuca, b.ids]), [['n1', true, ['mox']], ['moy', false, undefined]]);
 const bh = JSON.parse(readFileSync('bares-bh.json')); assert.ok(bh.bares.length > 3000);
 assert.ok(bh.bares.every(([id, n, la, lo]) => /^[nwrm][0-9a-z]{1,30}$/.test(id) && n && la > bh.area[0] && la < bh.area[2] && lo > bh.area[1] && lo < bh.area[3]));
+for (const n of ['Bendita Empada', 'Tentação Lanches', 'Taikô Sushi Bar', 'Soshi | Sushi - Bar', 'Zé Pastel de Angu']) assert.ok(L.soComida(n), n);
+for (const n of ['Bar e Lanchonete Praça 7', 'Marília Pizza Bar', 'Butikim da Kelly', 'Beer burguer', 'Bar_dinossauro_rock_burguer', 'Rota 278 Lanches & Petiscos', 'Top Bar', 'Boteko do Barril Pizza']) assert.ok(!L.soComida(n), n);
+assert.equal(L.lerBares({ elements: [n(9, { amenity: 'pub', name: 'Bendita Empada' }), n(10, { amenity: 'bar', name: 'X' })] }).length, 1);
+assert.ok(!bh.bares.some(b => L.soComida(b[1]) && !b[5]));
 console.log('ok');

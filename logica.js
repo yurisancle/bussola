@@ -46,6 +46,10 @@ export function urlEndereco(texto, { lat, lon }) {
 // Converte a resposta do Nominatim para o formato de etiquetas do OpenStreetMap.
 export const deNominatim = l => ({ elements: l.filter(x => x.osm_type && x.osm_id).map(x => ({ type: x.osm_type, id: x.osm_id, lat: +x.lat, lon: +x.lon,
   tags: { ...x.extratags, [x.category]: x.type, name: x.name, 'addr:street': x.address?.road, 'addr:housenumber': x.address?.house_number } })) });
+// Nome só de comida, sem nenhum sinal de bar (empada, lanches, sushi...): fica fora da lista.
+const SO_COMIDA = /empad|past[eé]l|salgad|lanch|sandu[ií]ch|h?amb[uú]rg|burgu?er|hot ?dog|cachorro.quente|padari|p[aã]ozinho|confeit|\bdoces?\b|\bbolos?\b|sorvet|gelat|milk ?shake|\bsucos?\b|a[cç]a[ií]|tapioca|crepe|marmit|quentinha|temak|sushi|pizza|cafeteria|kebab|omelete|caldo de cana|batata/i;
+const BEBIDA = /\bbar(?:es|zinho|zim)?\b|b[ou]te[ck]|b[ou]ti[qk]|\bpub\b|chopp?|cervej|beer|bier|brew|gastrobar|drink|adega|sinuc|bilhar|snooker|lounge|espet|petisc|cacha[cç]|vinho|wine|\bgin\b|whisk|tavern|taberna/i;
+export const soComida = n => SO_COMIDA.test(n) && !BEBIDA.test(n.replace(/_/g, ' ').replace(/sushi[ |-]*bar/gi, 'sushi'));
 export function lerBares(json) {
   const vistos = new Set(), bares = [];
   for (const e of json.elements || []) {
@@ -57,6 +61,7 @@ export function lerBares(json) {
     const sinuca = !semMesa && (/billiards|snooker/.test(t.sport || '') || Object.keys(t).some(k => k.startsWith('billiards') && t[k] !== 'no') || new RegExp(NOME_SINUCA, 'i').test(nome));
     const bar = /^(bar|pub|biergarten)$/.test(t.amenity || '') || new RegExp(NOME_BAR, 'i').test(nome);
     if (!bar && !sinuca) continue;
+    if (!sinuca && soComida(nome)) continue;
     const rua = t['addr:street'] ? t['addr:street'] + (t['addr:housenumber'] ? ', ' + t['addr:housenumber'] : '') : '';
     bares.push({ id, nome: nome || 'Bar sem nome no mapa', lat, lon, sinuca, rua, horario: horario(t.opening_hours) });
   }

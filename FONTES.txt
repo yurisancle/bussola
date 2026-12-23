@@ -1,6 +1,6 @@
 Base de bares de BH e região (bares-bh.json)
 Origem: Overture Maps Foundation, tema Places, https://overturemaps.org
-Coleta: 23/12/2026. Alterada: só possíveis bares foram mantidos, sem repetidos e com poucos campos.
+Coleta: 23/12/2026. Alterada: só possíveis bares foram mantidos, com revisão manual, sem repetidos e com poucos campos.
 Licenças por lugar: CDLA-Permissive-2.0 (https://cdla.dev/permissive-2-0/); Apache License 2.0 para os
 lugares vindos do Foursquare, Copyright 2024 Foursquare Labs, Inc. (texto em LICENSE-APACHE.txt); CC0 1.0 (AllThePlaces).
 O app também usa OpenStreetMap (ODbL) e Portal Belo Horizonte.
