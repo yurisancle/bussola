@@ -28,3 +28,5 @@ li .km{font-weight:700;white-space:nowrap}li [aria-current=true] b{color:var(--a
 dialog{border:0;border-radius:18px;background:var(--giz);color:var(--tinta);width:min(92vw,400px);padding:20px;color-scheme:light}dialog::backdrop{background:#000a}
 dialog label{display:block;margin:14px 0 4px;font-weight:600}dialog input:not([type=checkbox]){width:100%;font:16px Archivo,sans-serif;padding:11px;border:1.5px solid #8a7d6c;border-radius:10px;background:#fff}
 .chk{display:flex!important;gap:10px;align-items:center;min-height:44px}.chk input{width:22px;height:22px}dialog .miudo{color:#5b5044}dialog button{border-color:#8a7d6c}
+.leves [aria-pressed=true]{background:var(--giz);color:var(--tinta);border-color:var(--giz)}
+#nuvem{display:block;margin-top:6px}

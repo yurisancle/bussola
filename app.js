@@ -1,6 +1,7 @@
-import * as L from './logica.js?v=0.1';
-import { declinacao } from './declinacao.js?v=0.1';
-const VERSAO = '0.1', $ = id => document.getElementById(id);
+import * as L from './logica.js?v=0.2';
+import * as C from './compartilhado.js?v=0.2';
+import { declinacao } from './declinacao.js?v=0.2';
+const VERSAO = '0.2', $ = id => document.getElementById(id);
 const SERVIDORES = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const RAIO_SINUCA = 15000;
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem('bussola.' + k)) ?? p; } catch { return p; } };
@@ -10,6 +11,10 @@ let pos = null, precisao = 0, decl = 0, rumoMag = null, rumoGps = null, tela = 0
 let base = ler('base', null);              // {lat,lon,raio,quando,bares}
 let marcas = ler('marcas', {});            // id -> {sinuca:bool, oculto:bool}
 let meus = ler('meus', []);                // bares cadastrados aqui
+let geral = ler('geral', { votos: {}, bares: [] }); // o que todo mundo marcou (cópia para uso sem internet)
+let fila = ler('fila', null);              // envios que ainda não chegaram: {votos:{bar:bool}, bares:[]}
+if (!fila) { fila = { votos: {}, bares: [] }; for (const k in marcas) if (/^[nwr]\d/.test(k) && typeof marcas[k].sinuca === 'boolean') fila.votos[k] = marcas[k].sinuca; gravar('fila', fila); }
+const aparelho = ler('aparelho', null) || C.novoId(); gravar('aparelho', aparelho);
 let filtro = ler('filtro', 'todos'), alvoId = null, visiveis = [], buscando = false, falhou = 0, chegou = null;
 
 /* ---------- desenho da mesa ---------- */
@@ -89,8 +94,8 @@ async function ligarSensor() {
 /* ---------- bares ---------- */
 function atualizar() {
   if (!pos) return;
-  const todos = [...(base?.bares || []), ...meus].map(b => ({ ...b, sinuca: marcas[b.id]?.sinuca ?? b.sinuca, d: L.distancia(pos, b), rumo: L.rumo(pos, b) }))
-    .filter(b => !marcas[b.id]?.oculto).sort((a, b) => a.d - b.d);
+  const todos = [...(base?.bares || []), ...geral.bares.filter(g => !meus.some(m => m.id === g.id)), ...meus].map(b => ({ ...b, sinuca: C.temSinuca(b.sinuca, marcas[b.id]?.sinuca, geral.votos[b.id]), votos: geral.votos[b.id], d: L.distancia(pos, b), rumo: L.rumo(pos, b) }))
+    .filter(b => !marcas[b.id]?.oculto && b.d <= 15000).sort((a, b) => a.d - b.d);
   visiveis = filtro === 'sinuca' ? todos.filter(b => b.sinuca) : todos;
   if (!visiveis.some(b => b.id === alvoId)) alvoId = null;
   const t = visiveis.find(b => b.id === alvoId) || visiveis[0]; alvoId = fixo && t ? t.id : visiveis[0]?.id ?? null;
@@ -101,20 +106,21 @@ function atualizar() {
   if (alvo) {
     const [n, u] = L.textoDistancia(alvo.d); $('dist').firstChild.textContent = n; $('dist').lastChild.textContent = u;
     $('nome').textContent = alvo.nome;
-    $('info').textContent = [alvo.sinuca && 'Tem sinuca', `${L.minutosAPe(alvo.d)} min a pé`, alvo.rua, alvo.horario].filter(Boolean).join(' · ');
+    $('info').textContent = [textoSinuca(alvo), `${L.minutosAPe(alvo.d)} min a pé`, alvo.rua, alvo.horario].filter(Boolean).join(' · ');
     $('rota').href = `https://www.google.com/maps/dir/?api=1&destination=${alvo.lat},${alvo.lon}&travelmode=walking`;
-    $('marcaSinuca').textContent = alvo.sinuca ? 'Não tem sinuca' : 'Tem sinuca aqui';
+    $('marcaSinuca').setAttribute('aria-pressed', marcas[alvo.id]?.sinuca === true); $('marcaNao').setAttribute('aria-pressed', marcas[alvo.id]?.sinuca === false);
     if (alvo.d < 25 && chegou !== alvo.id) { chegou = alvo.id; navigator.vibrate?.([120, 80, 120]); }
   }
   $('lista').firstChild.textContent = visiveis.length ? (filtro === 'sinuca' ? 'Com sinuca, do mais perto ao mais longe' : 'Do mais perto ao mais longe') : '';
   const ol = $('lista').querySelector('ol'); ol.replaceChildren(...visiveis.slice(0, 15).map((b, i) => {
     const li = document.createElement('li'), bt = document.createElement('button'); bt.dataset.id = b.id; bt.setAttribute('aria-current', b.id === alvoId);
     bt.innerHTML = `<svg viewBox="-20 -20 40 40" aria-hidden="true"><g font-family="Archivo" font-weight="800" text-anchor="middle" dominant-baseline="central">${bola(i + 1, 19)}</g></svg><span><b></b><small></small></span><span class="km"></span>`;
-    bt.querySelector('b').textContent = b.nome; bt.querySelector('small').textContent = [b.sinuca && 'Tem sinuca', b.rua].filter(Boolean).join(' · ');
+    bt.querySelector('b').textContent = b.nome; bt.querySelector('small').textContent = [textoSinuca(b), b.rua].filter(Boolean).join(' · ');
     bt.querySelector('.km').textContent = L.textoDistancia(b.d).join(' '); li.append(bt); return li;
   }));
   avisos(alvo);
 }
+const textoSinuca = b => b.sinuca && 'Tem sinuca' + (b.votos?.sim ? ` (${b.votos.sim} ${b.votos.sim > 1 ? 'confirmaram' : 'confirmou'})` : '');
 let fixo = false; // true quando a pessoa escolheu um bar; senão segue sempre o mais próximo
 function avisos(alvo) {
   let txt = '', bt = '', acao;
@@ -164,18 +170,40 @@ function erroGps(e) {
 }
 function trocar(f) { filtro = f; fixo = false; gravar('filtro', f); $('fTodos').setAttribute('aria-pressed', f === 'todos'); $('fSinuca').setAttribute('aria-pressed', f === 'sinuca'); atualizar(); }
 function escolher(id) { alvoId = id; fixo = true; atualizar(); }
-function marcar(m) { marcas[alvoId] = { ...marcas[alvoId], ...m }; gravar('marcas', marcas); fixo = !m.oculto; atualizar(); }
+let sincronizando = false, repetir = false;
+async function sincronizar() {
+  if (sincronizando) { repetir = true; return; }
+  sincronizando = true; let estado = '';
+  try {
+    for (const b of [...fila.bares]) { await C.enviarBar(b); fila.bares = fila.bares.filter(x => x.id !== b.id); gravar('fila', fila); }
+    for (const [bar, v] of Object.entries(fila.votos)) { await C.enviarVoto(bar, aparelho, v); if (fila.votos[bar] === v) delete fila.votos[bar]; gravar('fila', fila); }
+    geral = await C.baixar(); gravar('geral', geral);
+  } catch (e) { estado = e.status === 401 || e.status === 403 ? 'As marcações compartilhadas estão desligadas: o banco recusou o acesso.' : 'Sem contato com as marcações compartilhadas agora.'; }
+  const n = Object.keys(fila.votos).length + fila.bares.length;
+  if (estado && n) estado += ' O que você marcou será enviado depois.';
+  $('nuvem').textContent = estado || 'Marcações de sinuca em dia com as de todo mundo.';
+  sincronizando = false; atualizar(); if (repetir) { repetir = false; sincronizar(); }
+}
+function marcar(m) {
+  if (typeof m.sinuca === 'boolean') { fila.votos[alvoId] = m.sinuca; gravar('fila', fila); sincronizar(); } marcas[alvoId] = { ...marcas[alvoId], ...m }; gravar('marcas', marcas); fixo = !m.oculto; atualizar(); }
 
 $('fTodos').onclick = () => trocar('todos'); $('fSinuca').onclick = () => trocar('sinuca'); $('comecar').onclick = comecar;
 $('mesa').onclick = e => { const g = e.target.closest('.bola'); if (g) escolher(g.dataset.id); };
 $('lista').querySelector('ol').onclick = e => { const b = e.target.closest('button'); if (b) { escolher(b.dataset.id); scrollTo({ top: 0, behavior: 'smooth' }); } };
 $('outro').onclick = () => { const v = visiveis.slice(0, 15), i = v.findIndex(b => b.id === alvoId); if (v.length) { alvoId = v[(i + 1) % v.length].id; fixo = alvoId !== v[0].id; atualizar(); } };
-$('marcaSinuca').onclick = () => marcar({ sinuca: !visiveis.find(b => b.id === alvoId).sinuca });
+$('marcaSinuca').onclick = () => marcar({ sinuca: true }); $('marcaNao').onclick = () => marcar({ sinuca: false });
 $('esconder').onclick = () => marcar({ oculto: true });
 $('restaurar').onclick = () => { for (const k in marcas) delete marcas[k].oculto; gravar('marcas', marcas); atualizar(); };
 $('novo').onclick = () => { $('dNome').value = ''; $('dSin').checked = filtro === 'sinuca'; $('dPrec').textContent = `Precisão do GPS agora: ${Math.round(precisao)} m.`; $('dlg').returnValue = ''; $('dlg').showModal(); };
-$('dlg').onclose = () => { const nome = $('dNome').value.trim(); if ($('dlg').returnValue !== 'ok' || !nome) return; meus.push({ id: 'm' + Date.now(), nome, ...pos, sinuca: $('dSin').checked, rua: '', horario: '' }); gravar('meus', meus); atualizar(); };
-document.addEventListener('visibilitychange', async () => { if (!document.hidden && pos) try { await navigator.wakeLock?.request('screen'); } catch {} });
+$('dlg').onclose = () => {
+  const nome = $('dNome').value.trim(); if ($('dlg').returnValue !== 'ok' || !nome) return;
+  const b = { id: 'm' + C.novoId(8), nome, ...pos, sinuca: $('dSin').checked, rua: '', horario: '' };
+  meus.push(b); gravar('meus', meus);
+  if (b.sinuca) { marcas[b.id] = { sinuca: true }; gravar('marcas', marcas); fila.bares.push(b); fila.votos[b.id] = true; gravar('fila', fila); sincronizar(); }
+  atualizar();
+};
+addEventListener('online', sincronizar); setInterval(() => { if (!document.hidden) sincronizar(); }, 120000); sincronizar();
+document.addEventListener('visibilitychange', async () => { if (!document.hidden) sincronizar(); if (!document.hidden && pos) try { await navigator.wakeLock?.request('screen'); } catch {} });
 
 $('versao').textContent = 'Versão ' + VERSAO; trocar(filtro); quadro();
 navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted' && !/iPhone|iPad/.test(navigator.userAgent)) comecar(); }).catch(() => {});

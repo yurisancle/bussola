@@ -16,4 +16,9 @@ const r = L.lerBares({ elements: [n(1, { amenity: 'bar', name: 'A' }), n(1, { am
   n(3, { amenity: 'restaurant', name: 'Barroco' }), n(4, { amenity: 'restaurant', name: 'Bar do Zé' }), n(5, { leisure: 'hackerspace', name: 'Sinuca X' }), n(6, { shop: 'sports', sport: 'billiards' }), n(7, { amenity: 'bar', billiards: 'no' })] });
 assert.deepEqual(r.map(b => [b.id, b.sinuca]), [['n1', false], ['n2', true], ['n4', false], ['n5', true], ['n7', false]]);
 assert.equal(L.horario('Mo-Fr 17:00-24:00; Su off'), 'seg-sex 17:00-24:00; dom fechado');
+const C = await import('./compartilhado.js');
+assert.deepEqual(C.contar({ n1: { a: true, b: true, c: false }, 'x"><': { a: true }, n2: { a: 'x' } }), { n1: { sim: 2, nao: 1 } });
+assert.equal(C.temSinuca(false, undefined, { sim: 2, nao: 1 }), true); assert.equal(C.temSinuca(true, undefined, { sim: 0, nao: 1 }), false);
+assert.equal(C.temSinuca(true, undefined, { sim: 1, nao: 1 }), true); assert.equal(C.temSinuca(true, false, { sim: 5, nao: 0 }), false);
+assert.equal(C.lerCadastrados({ mab: { nome: 'A', lat: 1, lon: 2 }, 'm"': { nome: 'A', lat: 1, lon: 2 }, mc: { nome: 'A' } }).length, 1);
 console.log('ok');

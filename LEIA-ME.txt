@@ -1,4 +1,4 @@
-BÚSSOLA DE BAR v0.1
+BÚSSOLA DE BAR v0.2
 
 Publicar (uma vez só), igual ao Mexe:
 1. No GitHub, crie um repositório público chamado "bussola".
@@ -12,3 +12,7 @@ Testes das contas: node testes.mjs
 
 Créditos: dados © colaboradores do OpenStreetMap (ODbL), via Overpass API.
 Declinação magnética: geomagnetism (Apache-2.0). Fontes Alfa Slab One e Archivo (OFL).
+
+SINUCA COMPARTILHADA
+Usa o mesmo Firebase do Mexe, na área /bussola. As regras do banco (Mexe + Bússola)
+estão em regras-firebase.json: Firebase > Realtime Database > Regras > colar > Publicar.
