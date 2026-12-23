@@ -6,6 +6,11 @@ COMIDA = re.compile(r'restaurant|grill|steakhouse|brewery|food|eatery|cafe|snack
 NOME = re.compile(r'(?<![a-zà-ú])(bar|bares|boteco|botequim|buteco|butiquim|botiquim|pub|choperia|chopperia|cervejaria|gastrobar)(?![a-zà-ú])', re.I)
 SINUCA = re.compile(r'sinuc|bilhar|snooker', re.I)
 FORA = re.compile(r'barbearia|barbeiro|barber|piscina|locadora|aluguel|loca[cç][aã]o|oficina|venda d|federa[cç]|distribuidora|sex ?shop|a[cç]a[ií]|sorvet|drogaria|farm[aá]cia|imobili|advoca|beleza|sal[aã]o|est[eé]tica|igreja|escola|academia fitness|delivery|disk|mercearia|supermercado|padaria|equipamentos|m[oó]veis|constru|pizzaria|hamburgueria|auto pe[cç]as|lava ?jato', re.I)
+EXCLUIDOS = json.load(open('coleta/excluidos.json', encoding='utf-8'))  # lidos um a um: não são bares
+# Manter igual a SO_COMIDA e BEBIDA em logica.js
+SO_COMIDA = re.compile(r'empad|past[eé]l|salgad|lanch|sandu[ií]ch|h?amb[uú]rg|burgu?er|hot ?dog|cachorro.quente|padari|p[aã]ozinho|confeit|\bdoces?\b|\bbolos?\b|sorvet|gelat|milk ?shake|\bsucos?\b|a[cç]a[ií]|tapioca|crepe|marmit|quentinha|temak|sushi|pizza|cafeteria|kebab|omelete|caldo de cana|batata', re.I)
+BEBIDA = re.compile(r'\bbar(?:es|zinho|zim)?\b|b[ou]te[ck]|b[ou]ti[qk]|\bpub\b|chopp?|cervej|beer|bier|brew|gastrobar|drink|adega|sinuc|bilhar|snooker|lounge|espet|petisc|cacha[cç]|vinho|wine|\bgin\b|whisk|tavern|taberna', re.I)
+limpo = lambda n: re.sub(r'sushi[ |-]*bar', 'sushi', n.replace('_', ' '), flags=re.I)
 sem = lambda t: ''.join(c for c in unicodedata.normalize('NFD', t.lower()) if unicodedata.category(c) != 'Mn')
 COMUNS = set('bar bares do da de dos das e o a em bh belo horizonte restaurante lanchonete ltda me boteco botequim buteco pub choperia cervejaria beer'.split())
 chave = lambda n: frozenset(p for p in re.split(r'[^a-z0-9]+', sem(n)) if p and p not in COMUNS) or frozenset([sem(n)])
@@ -17,6 +22,8 @@ for d in D:
     mesa = bool(SINUCA.search(n)) or c in MESA
     e_bar = c in BAR or bool(NOME.search(n) and COMIDA.search(c)) or (mesa and (c in MESA or c in BAR or COMIDA.search(c) or NOME.search(n)))
     if not e_bar: motivo['não é bar'] += 1; continue
+    if 'mo' + d['id'].replace('-', '')[:20] in EXCLUIDOS or n in EXCLUIDOS.values(): motivo['tirado na revisão manual'] += 1; continue
+    if SO_COMIDA.search(n) and not BEBIDA.search(limpo(n)): motivo['comida, sem sinal de bar'] += 1; continue
     if FORA.search(n): motivo['nome de outro ramo'] += 1; continue
     if re.search(r'buf+et|festas|eventos|cerimonial|hotel|pousada', n, re.I) and not NOME.search(n): motivo['nome de outro ramo'] += 1; continue
     if (d['situacao'] or 'open') != 'open': motivo['fechado'] += 1; continue
