@@ -21,6 +21,11 @@ for d in D:
     if (d['situacao'] or 'open') != 'open': motivo['fechado'] += 1; continue
     if (d['conf'] or 0) < (.4 if mesa else .5): motivo['confiança baixa'] += 1; continue
     if not d['rua'] and (d['conf'] or 0) < .7: motivo['sem endereço e pouco confiável'] += 1; continue
+    dr, v = d['dist_rua'], d['vizinhos_rua']
+    limite = 1500 if re.search(r'rodov|\b(br|mg|lmg)[ -]?\d', (d['rua'] or ''), re.I) else 400
+    if d['ruas_no_ponto'] >= 6 and (dr is None or dr > 100): motivo['posição genérica'] += 1; continue
+    if v >= 3 and dr > limite: motivo['ponto longe da rua do endereço'] += 1; continue
+    if v < 3 and (d['conf'] or 0) < .7 and not mesa: motivo['endereço sem conferência e pouco confiável'] += 1; continue
     if len(n) < 2 or len(n) > 70: motivo['nome ruim'] += 1; continue
     bons.append({**d, 'nome': n[:60], 'mesa': mesa})
 bons.sort(key=lambda d: -(d['conf'] or 0)); grade, final, porrua = collections.defaultdict(list), [], {}
