@@ -1,11 +1,11 @@
-BÚSSOLA DE BAR v0.7
+BÚSSOLA DE BAR v0.8
 
 Publicar (uma vez só), igual ao Mexe:
 1. No GitHub, crie um repositório público chamado "bussola".
 2. Envie todos os arquivos desta pasta para a raiz dele.
 3. Settings > Pages > Branch: main, pasta / (root) > Save.
 4. Abra https://SEU-USUARIO.github.io/bussola/ no Chrome do celular, toque em
-   "Achar um bar", permita a localização e, no menu, "Adicionar à tela inicial".
+   "Ache um bar", permita a localização e, no menu, "Adicionar à tela inicial".
 
 GPS e bússola só funcionam em endereço https; abrir o index.html direto não funciona.
 Testes das contas: node testes.mjs

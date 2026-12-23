@@ -1,5 +1,5 @@
 // "Cadastrar em outro lugar": mapa de tela cheia com pino fixo no centro.
-import * as L from './logica.js?v=0.7';
+import * as L from './logica.js?v=0.8';
 const $ = id => document.getElementById(id);
 let mapa, pontos, carregando;
 function carregar() { // o mapa só é baixado quando a função é usada

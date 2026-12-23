@@ -39,3 +39,20 @@ dialog label{display:block;margin:14px 0 4px;font-weight:600}dialog input:not([t
 .pino{position:absolute;left:50%;top:50%;width:34px;height:48px;transform:translate(-50%,-98%);pointer-events:none;z-index:1}
 #mForm label{margin:2px 0 4px}#mForm .chk{margin:0}#mForm .miudo{margin:0 0 8px}#mForm .forte{width:100%}#mDup{padding:8px 0}
 #recado{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:428px;margin:auto;background:var(--giz);color:var(--tinta);padding:12px 16px;border-radius:14px;box-shadow:0 4px 20px #0008;font-weight:600}
+
+/* Tela inicial: só o botão. A bússola entra depois do toque. */
+.capa .filtro,.capa #mesa,.capa #lista,.capa #sensor{display:none}
+.capa main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.capa h1{font-size:28px;margin-top:10px}
+#inicio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+#comecar{width:min(82vw,52vh,340px);aspect-ratio:1;flex:none;border:0;border-radius:50%;padding:0;color:#151515;
+background:radial-gradient(ellipse 17% 9% at 31% 15%,#fffc 0 60%,#fff0 100%),radial-gradient(circle at 38% 30%,#ffd95a,#f4b400 52%,#b97f00);box-shadow:0 18px 30px #00251a99;transition:transform .15s}
+#comecar span{display:flex;align-items:center;justify-content:center;width:64%;aspect-ratio:1;border-radius:50%;background:#fdf9ec;font:400 clamp(27px,9.6vw,40px)/1.08 Alfa,serif;padding:0 6px}
+#comecar:active{transform:scale(.96)}#comecar:disabled{animation:pulsa 1.1s ease-in-out infinite alternate}#comecar:disabled span{font-size:clamp(19px,6.4vw,26px)}
+#comecar:focus-visible{outline:4px solid #fff;outline-offset:6px}
+#problema{font-size:17px;font-weight:600;text-wrap:balance}#problema:empty{display:none}
+#inicio .miudo{margin:0;max-width:30ch}
+body:not(.capa) #mesa{animation:entra .45s ease-out}
+@keyframes pulsa{to{transform:scale(1.04)}}@keyframes entra{from{opacity:0;transform:scale(.75)}}
+@media(max-height:480px){.capa h1{margin:0}#inicio{gap:10px}}
+@media(prefers-reduced-motion:reduce){#comecar,#comecar:disabled,body:not(.capa) #mesa{animation:none;transition:none}}

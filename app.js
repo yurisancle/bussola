@@ -1,8 +1,8 @@
-import * as L from './logica.js?v=0.7';
-import * as C from './compartilhado.js?v=0.7';
-import { juntarConhecidos, somarBase } from './sinucas.js?v=0.7';
-import { declinacao } from './declinacao.js?v=0.7';
-const VERSAO = '0.7', $ = id => document.getElementById(id);
+import * as L from './logica.js?v=0.8';
+import * as C from './compartilhado.js?v=0.8';
+import { juntarConhecidos, somarBase } from './sinucas.js?v=0.8';
+import { declinacao } from './declinacao.js?v=0.8';
+const VERSAO = '0.8', $ = id => document.getElementById(id);
 const espera = ms => new Promise(r => setTimeout(r, ms));
 // ?em=-19.9191,-43.9386 simula uma posição, para testar o app sem estar no lugar
 const EM = (new URLSearchParams(location.search).get('em') || '').split(',').map(Number), SIMULADO = EM.length === 2 && EM.every(Number.isFinite);
@@ -107,7 +107,7 @@ function atualizar() {
   const t = visiveis.find(b => b.id === alvoId) || visiveis[0]; alvoId = fixo && t ? t.id : visiveis[0]?.id ?? null;
   const alvo = visiveis.find(b => b.id === alvoId);
   desenharBolas();
-  $('alvo').hidden = !alvo; $('lista').hidden = false; $('inicio').hidden = true;
+  $('alvo').hidden = !alvo; $('lista').hidden = false; if (document.body.classList.contains('capa')) { document.body.classList.remove('capa'); $('inicio').hidden = true; scrollTo(0, 0); }
   $('restaurar').hidden = !Object.values(marcas).some(m => m.oculto);
   if (alvo) {
     const [n, u] = L.textoDistancia(alvo.d); $('dist').firstChild.textContent = n; $('dist').lastChild.textContent = u;
@@ -172,11 +172,12 @@ async function buscar(forcar) {
   if (guardado && !SIMULADO) gravar('base', base);
   buscando = false; atualizar();
 }
+let vigia = 0;
 function comecar() {
-  $('comecar').disabled = true; $('comecar').textContent = 'Localizando…'; ligarSensor();
+  $('comecar').disabled = true; $('comecar').firstChild.textContent = 'Procurando…'; $('problema').textContent = ''; ligarSensor();
   if (SIMULADO) { pos = { lat: EM[0], lon: EM[1] }; decl = declinacao(...EM); $('simulado').hidden = false; atualizar(); buscar(); return; }
   if (!navigator.geolocation) return erroGps({ code: 2 });
-  navigator.geolocation.watchPosition(g => {
+  navigator.geolocation.clearWatch(vigia); vigia = navigator.geolocation.watchPosition(g => {
     pos = { lat: g.coords.latitude, lon: g.coords.longitude }; precisao = g.coords.accuracy; decl = declinacao(pos.lat, pos.lon);
     if (g.coords.heading != null && g.coords.speed > .7) rumoGps = g.coords.heading;
     atualizar(); buscar();
@@ -184,8 +185,8 @@ function comecar() {
 }
 function erroGps(e) {
   if (pos) return;
-  $('comecar').disabled = false; $('comecar').textContent = 'Tentar de novo';
-  $('inicio').querySelector('.chamada').textContent = e.code === 1 ? 'A localização está bloqueada. Libere em Configurações do site, no cadeado ao lado do endereço, e tente de novo.' : 'Não consegui sua localização. Confira se o GPS está ligado.';
+  $('comecar').disabled = false; $('comecar').firstChild.textContent = 'Tente de novo';
+  $('problema').textContent = e.code === 1 ? 'A localização está bloqueada. Libere em Configurações do site, no cadeado ao lado do endereço, e tente de novo.' : 'Não consegui sua localização. Confira se o GPS está ligado.';
 }
 function trocar(f) { filtro = f; fixo = false; gravar('filtro', f); $('fTodos').setAttribute('aria-pressed', f === 'todos'); $('fSinuca').setAttribute('aria-pressed', f === 'sinuca'); atualizar(); }
 function escolher(id) { alvoId = id; fixo = true; atualizar(); }
@@ -226,7 +227,7 @@ let relogio;
 function recado(t) { $('recado').textContent = t; $('recado').hidden = false; clearTimeout(relogio); relogio = setTimeout(() => { $('recado').hidden = true; }, 6000); }
 const mostrar = (b, t) => { if (filtro === 'sinuca' && !b.sinuca) trocar('todos'); escolher(b.id); scrollTo({ top: 0 }); recado(t + (L.distancia(pos, b) > 15000 ? ' Ele aparece quando você estiver a menos de 15 km.' : '')); };
 $('novoMapa').onclick = async () => {
-  const M = await import('./mapa.js?v=0.7').catch(() => null); if (!M) return recado('Não consegui abrir o mapa. Confira a internet.');
+  const M = await import('./mapa.js?v=0.8').catch(() => null); if (!M) return recado('Não consegui abrir o mapa. Confira a internet.');
   M.abrir({ pos: { ...pos }, sinuca: filtro === 'sinuca', pedir, bares: () => conhecidos,
     salvar: d => { const b = cadastrar(d); mostrar(b, `“${b.nome}” cadastrado.`); },
     jaExiste: (b, sinuca) => { for (const id of codigos(b)) delete marcas[id]?.oculto; escolher(b.id); if (sinuca) { alvoId = b.id; marcar({ sinuca: true }); } mostrar({ ...b, sinuca: b.sinuca || sinuca }, sinuca ? `Sinuca marcada em “${b.nome}”.` : `“${b.nome}” já estava na lista.`); } });
@@ -235,9 +236,8 @@ addEventListener('online', sincronizar); setInterval(() => { if (!document.hidde
 document.addEventListener('visibilitychange', async () => { if (!document.hidden) sincronizar(); if (!document.hidden && pos) try { await navigator.wakeLock?.request('screen'); } catch {} });
 
 // Lista pronta: vem junto com o app e funciona sem internet
-fetch('bares-bh.json?v=0.7').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+fetch('bares-bh.json?v=0.8').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
   area = j.area; abertos = j.bares.map(([id, nome, lat, lon, rua, s]) => ({ id, nome, lat, lon, rua, sinuca: !!s, provavel: !!s, horario: '' })); atualizar();
 }).catch(() => {}); // sem ela, vale a busca ao vivo
 $('versao').textContent = 'Versão ' + VERSAO; trocar(filtro); quadro();
-if (SIMULADO) comecar(); else navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted' && !/iPhone|iPad/.test(navigator.userAgent)) comecar(); }).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
