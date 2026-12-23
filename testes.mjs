@@ -27,4 +27,7 @@ const real = L.lerBares(L.deNominatim([
   { osm_type: 'node', osm_id: 9364436878, lat: '-19.9189831', lon: '-43.9359599', category: 'amenity', type: 'bar', name: 'Black Beer', address: { road: 'Rua dos Carijós', house_number: '478' }, extratags: { opening_hours: 'open' } }]));
 assert.deepEqual(real.map(b => [b.id, Math.round(L.distancia(praca, b)), b.rua, b.horario]), [['n1000464459', 137, 'Rua dos Carijós', ''], ['n9364436878', 276, 'Rua dos Carijós, 478', '']]);
 assert.match(L.urlBusca(praca, 'bar', 700, [1, 2]), /viewbox=-43\.945\d+%2C-19\.912\d+%2C-43\.931\d+%2C-19\.925\d+&exclude_place_ids=1%2C2$/);
+const { juntarConhecidos } = await import('./sinucas.js');
+const j = juntarConhecidos([{ id: 'n4699625412', nome: 'Beerstock', lat: 1, lon: 2, sinuca: false, horario: 'x' }, { id: 'n9', nome: 'Z', sinuca: false }]);
+assert.deepEqual(j.map(b => [b.id, b.sinuca]), [['n4699625412', true], ['n9', false], ['msinucacentral', true]]); assert.equal(j[0].horario, 'x');
 console.log('ok');

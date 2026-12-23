@@ -1,5 +1,5 @@
-const CACHE = 'bussola-v0.3';
-const ARQ = ['./', 'index.html', 'estilo.css?v=0.3', 'app.js?v=0.3', 'compartilhado.js?v=0.3', 'logica.js?v=0.3', 'declinacao.js?v=0.3', 'manifest.webmanifest', 'alfa.woff2', 'archivo.woff2', 'icone-192.png', 'icone-512.png'];
+const CACHE = 'bussola-v0.4';
+const ARQ = ['./', 'index.html', 'estilo.css?v=0.4', 'app.js?v=0.4', 'compartilhado.js?v=0.4', 'sinucas.js?v=0.4', 'logica.js?v=0.4', 'declinacao.js?v=0.4', 'manifest.webmanifest', 'alfa.woff2', 'archivo.woff2', 'icone-192.png', 'icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQ)).then(() => skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('bussola-') && n !== CACHE).map(n => caches.delete(n)))).then(() => clients.claim())));
 // Rede primeiro (para pegar atualizações), cache quando estiver sem internet.

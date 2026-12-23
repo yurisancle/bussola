@@ -1,7 +1,8 @@
-import * as L from './logica.js?v=0.3';
-import * as C from './compartilhado.js?v=0.3';
-import { declinacao } from './declinacao.js?v=0.3';
-const VERSAO = '0.3', $ = id => document.getElementById(id);
+import * as L from './logica.js?v=0.4';
+import * as C from './compartilhado.js?v=0.4';
+import { juntarConhecidos } from './sinucas.js?v=0.4';
+import { declinacao } from './declinacao.js?v=0.4';
+const VERSAO = '0.4', $ = id => document.getElementById(id);
 const espera = ms => new Promise(r => setTimeout(r, ms));
 // ?em=-19.9191,-43.9386 simula uma posição, para testar o app sem estar no lugar
 const EM = (new URLSearchParams(location.search).get('em') || '').split(',').map(Number), SIMULADO = EM.length === 2 && EM.every(Number.isFinite);
@@ -95,7 +96,7 @@ async function ligarSensor() {
 /* ---------- bares ---------- */
 function atualizar() {
   if (!pos) return;
-  const todos = [...(base?.bares || []), ...geral.bares.filter(g => !meus.some(m => m.id === g.id)), ...meus].map(b => ({ ...b, sinuca: C.temSinuca(b.sinuca, marcas[b.id]?.sinuca, geral.votos[b.id]), votos: geral.votos[b.id], d: L.distancia(pos, b), rumo: L.rumo(pos, b) }))
+  const todos = [...juntarConhecidos(base?.bares || []), ...geral.bares.filter(g => !meus.some(m => m.id === g.id)), ...meus].map(b => ({ ...b, sinuca: C.temSinuca(b.sinuca, marcas[b.id]?.sinuca, geral.votos[b.id]), votos: geral.votos[b.id], d: L.distancia(pos, b), rumo: L.rumo(pos, b) }))
     .filter(b => !marcas[b.id]?.oculto && b.d <= 15000).sort((a, b) => a.d - b.d);
   visiveis = filtro === 'sinuca' ? todos.filter(b => b.sinuca) : todos;
   if (!visiveis.some(b => b.id === alvoId)) alvoId = null;
