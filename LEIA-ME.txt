@@ -1,4 +1,4 @@
-BÚSSOLA DE BAR v0.2
+BÚSSOLA DE BAR v0.3
 
 Publicar (uma vez só), igual ao Mexe:
 1. No GitHub, crie um repositório público chamado "bussola".
@@ -10,7 +10,7 @@ Publicar (uma vez só), igual ao Mexe:
 GPS e bússola só funcionam em endereço https; abrir o index.html direto não funciona.
 Testes das contas: node testes.mjs
 
-Créditos: dados © colaboradores do OpenStreetMap (ODbL), via Overpass API.
+Créditos: dados © colaboradores do OpenStreetMap (ODbL), via Nominatim.
 Declinação magnética: geomagnetism (Apache-2.0). Fontes Alfa Slab One e Archivo (OFL).
 
 SINUCA COMPARTILHADA

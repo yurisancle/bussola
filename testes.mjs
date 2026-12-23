@@ -21,4 +21,10 @@ assert.deepEqual(C.contar({ n1: { a: true, b: true, c: false }, 'x"><': { a: tru
 assert.equal(C.temSinuca(false, undefined, { sim: 2, nao: 1 }), true); assert.equal(C.temSinuca(true, undefined, { sim: 0, nao: 1 }), false);
 assert.equal(C.temSinuca(true, undefined, { sim: 1, nao: 1 }), true); assert.equal(C.temSinuca(true, false, { sim: 5, nao: 0 }), false);
 assert.equal(C.lerCadastrados({ mab: { nome: 'A', lat: 1, lon: 2 }, 'm"': { nome: 'A', lat: 1, lon: 2 }, mc: { nome: 'A' } }).length, 1);
+const praca = { lat: -19.9191, lon: -43.9386 }; // Praça Sete; resposta real do serviço em 22/12/2026
+const real = L.lerBares(L.deNominatim([
+  { osm_type: 'node', osm_id: 1000464459, lat: '-19.9203057', lon: '-43.9383414', category: 'amenity', type: 'pub', name: 'Top Bar', address: { road: 'Rua dos Carijós' }, extratags: null },
+  { osm_type: 'node', osm_id: 9364436878, lat: '-19.9189831', lon: '-43.9359599', category: 'amenity', type: 'bar', name: 'Black Beer', address: { road: 'Rua dos Carijós', house_number: '478' }, extratags: { opening_hours: 'open' } }]));
+assert.deepEqual(real.map(b => [b.id, Math.round(L.distancia(praca, b)), b.rua, b.horario]), [['n1000464459', 137, 'Rua dos Carijós', ''], ['n9364436878', 276, 'Rua dos Carijós, 478', '']]);
+assert.match(L.urlBusca(praca, 'bar', 700, [1, 2]), /viewbox=-43\.945\d+%2C-19\.912\d+%2C-43\.931\d+%2C-19\.925\d+&exclude_place_ids=1%2C2$/);
 console.log('ok');

@@ -30,16 +30,17 @@ export const minutosAPe = m => Math.max(1, Math.round(m * 1.3 / 80)); // ruas s�
 
 const NOME_BAR = '(^|[^a-zà-ú])(bar|boteco|botequim|buteco)([^a-zà-ú]|$)';
 const NOME_SINUCA = '(sinuca|snooker|bilhar)';
-export function consulta({ lat, lon }, raioBar, raioSinuca) {
-  const p = `${lat.toFixed(5)},${lon.toFixed(5)}`, b = `(around:${raioBar},${p})`, s = `(around:${raioSinuca},${p})`;
-  return `[out:json][timeout:25];(
-nwr${b}[amenity~"^(bar|pub|biergarten)$"];
-nwr${b}[amenity~"^(restaurant|cafe|fast_food)$"][name~"(^| )(bar|boteco|botequim|buteco)( |$)",i];
-nwr${s}[sport~"billiards|snooker"];
-nwr${s}[~"^billiards"~"."];
-nwr${s}[name~"${NOME_SINUCA}",i][~"^(amenity|leisure|club)$"~"."];
-);out center tags;`;
+// Endereço da busca no Nominatim (OpenStreetMap) num quadrado de meio-lado `raio` em volta da posição.
+export function urlBusca({ lat, lon }, termo, raio, excluir = []) {
+  const dLat = raio / 111195, dLon = raio / (111195 * Math.cos(lat * rad)), f = n => n.toFixed(5);
+  const q = { q: termo, format: 'jsonv2', limit: 40, bounded: 1, extratags: 1, addressdetails: 1, 'accept-language': 'pt-BR',
+    viewbox: [lon - dLon, lat + dLat, lon + dLon, lat - dLat].map(f).join(',') };
+  if (excluir.length) q.exclude_place_ids = excluir.join(',');
+  return 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams(q);
 }
+// Converte a resposta do Nominatim para o formato de etiquetas do OpenStreetMap.
+export const deNominatim = l => ({ elements: l.filter(x => x.osm_type && x.osm_id).map(x => ({ type: x.osm_type, id: x.osm_id, lat: +x.lat, lon: +x.lon,
+  tags: { ...x.extratags, [x.category]: x.type, name: x.name, 'addr:street': x.address?.road, 'addr:housenumber': x.address?.house_number } })) });
 export function lerBares(json) {
   const vistos = new Set(), bares = [];
   for (const e of json.elements || []) {
@@ -57,4 +58,4 @@ export function lerBares(json) {
   return bares;
 }
 const DIAS = { Mo: 'seg', Tu: 'ter', We: 'qua', Th: 'qui', Fr: 'sex', Sa: 'sáb', Su: 'dom', PH: 'feriado', off: 'fechado' };
-export const horario = h => !h ? '' : h === '24/7' ? 'aberto 24 h' : h.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, d => DIAS[d]);
+export const horario = h => !h || !/\d/.test(h) ? '' : h === '24/7' ? 'aberto 24 h' : h.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, d => DIAS[d]);

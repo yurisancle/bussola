@@ -1,14 +1,15 @@
-import * as L from './logica.js?v=0.2';
-import * as C from './compartilhado.js?v=0.2';
-import { declinacao } from './declinacao.js?v=0.2';
-const VERSAO = '0.2', $ = id => document.getElementById(id);
-const SERVIDORES = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-const RAIO_SINUCA = 15000;
+import * as L from './logica.js?v=0.3';
+import * as C from './compartilhado.js?v=0.3';
+import { declinacao } from './declinacao.js?v=0.3';
+const VERSAO = '0.3', $ = id => document.getElementById(id);
+const espera = ms => new Promise(r => setTimeout(r, ms));
+// ?em=-19.9191,-43.9386 simula uma posição, para testar o app sem estar no lugar
+const EM = (new URLSearchParams(location.search).get('em') || '').split(',').map(Number), SIMULADO = EM.length === 2 && EM.every(Number.isFinite);
 const ler = (k, p) => { try { return JSON.parse(localStorage.getItem('bussola.' + k)) ?? p; } catch { return p; } };
 const gravar = (k, v) => { try { localStorage.setItem('bussola.' + k, JSON.stringify(v)); } catch {} };
 
 let pos = null, precisao = 0, decl = 0, rumoMag = null, rumoGps = null, tela = 0;
-let base = ler('base', null);              // {lat,lon,raio,quando,bares}
+let base = SIMULADO ? null : ler('base', null);              // {lat,lon,raio,quando,bares}
 let marcas = ler('marcas', {});            // id -> {sinuca:bool, oculto:bool}
 let meus = ler('meus', []);                // bares cadastrados aqui
 let geral = ler('geral', { votos: {}, bares: [] }); // o que todo mundo marcou (cópia para uso sem internet)
@@ -126,36 +127,39 @@ function avisos(alvo) {
   let txt = '', bt = '', acao;
   if (!alvo && buscando) txt = 'Procurando bares em volta…';
   else if (!alvo && falhou) { txt = navigator.onLine ? 'O serviço de mapa não respondeu.' : 'Sem internet para buscar os bares.'; bt = 'Tentar de novo'; acao = () => buscar(true); }
-  else if (!alvo && filtro === 'sinuca') { txt = 'Nenhum bar em 15 km está marcado com sinuca no mapa. Pode haver mesas que ninguém cadastrou: ache um no Google Maps e, quando chegar lá, cadastre aqui.'; bt = 'Ver qualquer bar'; acao = () => trocar('todos'); }
+  else if (!alvo && filtro === 'sinuca') { txt = 'Ninguém marcou um bar com sinuca por aqui ainda. Se você conhece um, escolha em “Qualquer bar” e toque em “Tem sinuca”: ele passa a aparecer para todo mundo.'; bt = 'Ver qualquer bar'; acao = () => trocar('todos'); }
   else if (!alvo) { txt = 'Nenhum bar no mapa em 15 km.'; bt = 'Buscar de novo'; acao = () => buscar(true); }
   $('aviso').hidden = !txt; $('avisoTxt').textContent = txt; $('avisoBtn').hidden = !bt; $('avisoBtn').textContent = bt; $('avisoBtn').onclick = acao;
   $('avisoMaps').hidden = !bt || !pos; if (pos) $('avisoMaps').href = `https://www.google.com/maps/search/${encodeURIComponent(filtro === 'sinuca' ? 'bar com sinuca' : 'bar')}/@${pos.lat.toFixed(4)},${pos.lon.toFixed(4)},14z`;
 }
-async function pedir(q) {
-  for (const s of SERVIDORES) try {
-    const r = await fetch(s, { method: 'POST', body: new URLSearchParams({ data: q }), signal: AbortSignal.timeout(28000) });
-    if (!r.ok) continue; const j = await r.json(); if (j.remark && !j.elements?.length) continue; return j;
-  } catch {}
-  throw Error('sem resposta');
+let ultimoPedido = 0;
+async function pedir(url) { // o serviço aceita no máximo 1 pedido por segundo
+  for (let t = 0; ; t++) {
+    await espera(Math.max(0, ultimoPedido + 1100 - Date.now())); ultimoPedido = Date.now();
+    try { const r = await fetch(url, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw Error('mapa ' + r.status); return await r.json(); }
+    catch (e) { if (t) throw e; }
+  }
 }
 async function buscar(forcar) {
   if (buscando || !pos) return;
   const velho = !base || Date.now() - base.quando > 864e5 || L.distancia(pos, base) > Math.min(base.raio / 3, 1500);
   if (!forcar && (!velho || Date.now() - falhou < 60000)) return;
-  buscando = true; atualizar(); const p = { ...pos };
+  buscando = true; atualizar(); const p = { ...pos }, achados = new Map(); let guardado = false;
+  const juntar = (l, raio) => { for (const b of L.lerBares(L.deNominatim(l))) achados.set(b.id, b); base = { ...p, raio, quando: Date.now(), bares: [...achados.values()] }; guardado = true; falhou = 0; atualizar(); };
   try {
-    for (const raio of [1500, 5000, 15000]) {
-      const bares = L.lerBares(await pedir(L.consulta(p, raio, RAIO_SINUCA)));
-      base = { ...p, raio, quando: Date.now(), bares }; falhou = 0;
-      if (bares.filter(b => L.distancia(p, b) <= raio).length >= 5) break;
-      atualizar();
+    for (const raio of [700, 2000, 5000, 15000]) {
+      const vistos = [];
+      for (let pag = 0; pag < 3; pag++) { const l = await pedir(L.urlBusca(p, 'bar', raio, vistos)); juntar(l, raio); vistos.push(...l.map(x => x.place_id)); if (l.length < 40) break; }
+      if (achados.size >= 15) break;
     }
-    gravar('base', base);
-  } catch { falhou = Date.now(); }
+    juntar(await pedir(L.urlBusca(p, 'sinuca', RAIO_SINUCA)), base.raio);
+  } catch { if (!guardado) falhou = Date.now(); }
+  if (guardado && !SIMULADO) gravar('base', base);
   buscando = false; atualizar();
 }
 function comecar() {
   $('comecar').disabled = true; $('comecar').textContent = 'Localizando…'; ligarSensor();
+  if (SIMULADO) { pos = { lat: EM[0], lon: EM[1] }; decl = declinacao(...EM); $('simulado').hidden = false; atualizar(); buscar(); return; }
   if (!navigator.geolocation) return erroGps({ code: 2 });
   navigator.geolocation.watchPosition(g => {
     pos = { lat: g.coords.latitude, lon: g.coords.longitude }; precisao = g.coords.accuracy; decl = declinacao(pos.lat, pos.lon);
@@ -206,5 +210,5 @@ addEventListener('online', sincronizar); setInterval(() => { if (!document.hidde
 document.addEventListener('visibilitychange', async () => { if (!document.hidden) sincronizar(); if (!document.hidden && pos) try { await navigator.wakeLock?.request('screen'); } catch {} });
 
 $('versao').textContent = 'Versão ' + VERSAO; trocar(filtro); quadro();
-navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted' && !/iPhone|iPad/.test(navigator.userAgent)) comecar(); }).catch(() => {});
+if (SIMULADO) comecar(); else navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted' && !/iPhone|iPad/.test(navigator.userAgent)) comecar(); }).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
