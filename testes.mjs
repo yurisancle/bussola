@@ -36,4 +36,12 @@ const treze = juntarConhecidos([{ id: 'n7', nome: 'Bar Treze', lat: -19.92306, l
 assert.equal(treze.length, n0); assert.equal(treze.find(b => b.id === 'n7').sinuca, true);
 assert.equal(juntarConhecidos([], [{ nome: 'Ponto Chique Bilhares', lat: -19.905, lon: -43.9644 }]).some(b => b.id === 'mpontochic'), false);
 assert.equal(mesmoLugar({ nome: 'Bar A Sinuca', lat: 1, lon: 1 }, { nome: 'Bar B Sinuca', lat: 1, lon: 1 }), false);
+const { somarBase } = await import('./sinucas.js'); const { readFileSync } = await import('node:fs');
+const V = { n1: { a: true, b: true }, mox: { b: false, c: true } };
+assert.deepEqual(C.contarBar(V, ['n1', 'mox']), { sim: 3, nao: 0 }); assert.equal(C.contarBar(V, ['zz']), undefined); // aparelho b conta uma vez, vale o código principal
+assert.deepEqual(C.limpar({ n1: { a: true, x: 'y' }, 'x"': { a: true } }), { n1: { a: true } });
+const s1 = somarBase([{ id: 'n1', nome: 'Top Bar', lat: 1, lon: 1, sinuca: false, rua: '' }], [{ id: 'mox', nome: 'Top Bar BH', lat: 1.0003, lon: 1, sinuca: true, rua: 'R' }, { id: 'moy', nome: 'Outro', lat: 1, lon: 1, sinuca: false, rua: '' }]);
+assert.deepEqual(s1.map(b => [b.id, b.sinuca, b.ids]), [['n1', true, ['mox']], ['moy', false, undefined]]);
+const bh = JSON.parse(readFileSync('bares-bh.json')); assert.ok(bh.bares.length > 3000);
+assert.ok(bh.bares.every(([id, n, la, lo]) => /^[nwrm][0-9a-z]{1,30}$/.test(id) && n && la > bh.area[0] && la < bh.area[2] && lo > bh.area[1] && lo < bh.area[3]));
 console.log('ok');

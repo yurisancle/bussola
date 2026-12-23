@@ -1,8 +1,8 @@
-import * as L from './logica.js?v=0.6';
-import * as C from './compartilhado.js?v=0.6';
-import { juntarConhecidos } from './sinucas.js?v=0.6';
-import { declinacao } from './declinacao.js?v=0.6';
-const VERSAO = '0.6', $ = id => document.getElementById(id);
+import * as L from './logica.js?v=0.7';
+import * as C from './compartilhado.js?v=0.7';
+import { juntarConhecidos, somarBase } from './sinucas.js?v=0.7';
+import { declinacao } from './declinacao.js?v=0.7';
+const VERSAO = '0.7', $ = id => document.getElementById(id);
 const espera = ms => new Promise(r => setTimeout(r, ms));
 // ?em=-19.9191,-43.9386 simula uma posição, para testar o app sem estar no lugar
 const EM = (new URLSearchParams(location.search).get('em') || '').split(',').map(Number), SIMULADO = EM.length === 2 && EM.every(Number.isFinite);
@@ -13,10 +13,11 @@ let pos = null, precisao = 0, decl = 0, rumoMag = null, rumoGps = null, tela = 0
 let base = SIMULADO ? null : ler('base', null);              // {lat,lon,raio,quando,bares}
 let marcas = ler('marcas', {});            // id -> {sinuca:bool, oculto:bool}
 let meus = ler('meus', []);                // bares cadastrados aqui
-let geral = ler('geral', { votos: {}, bares: [] }); // o que todo mundo marcou (cópia para uso sem internet)
+let geral = ler('geral7', { votos: {}, bares: [] }); // o que todo mundo marcou (cópia para uso sem internet)
 let fila = ler('fila', null);              // envios que ainda não chegaram: {votos:{bar:bool}, bares:[]}
 if (!fila) { fila = { votos: {}, bares: [] }; for (const k in marcas) if (/^[nwr]\d/.test(k) && typeof marcas[k].sinuca === 'boolean') fila.votos[k] = marcas[k].sinuca; gravar('fila', fila); }
 const aparelho = ler('aparelho', null) || C.novoId(); gravar('aparelho', aparelho);
+let area = null, abertos = [], juntos = null, chaveUsada = [], geralUsado = null; // base pronta de BH e região
 let filtro = ler('filtro', 'todos'), alvoId = null, visiveis = [], buscando = false, falhou = 0, chegou = null;
 
 /* ---------- desenho da mesa ---------- */
@@ -96,10 +97,11 @@ async function ligarSensor() {
 /* ---------- bares ---------- */
 function atualizar() {
   if (!pos) return;
-  const cadastrados = [...geral.bares.filter(g => !meus.some(m => m.id === g.id)), ...meus];
-  const todosBares = [...juntarConhecidos(base?.bares || [], cadastrados), ...cadastrados].map(b => ({ ...b, sinuca: C.temSinuca(b.sinuca, marcas[b.id]?.sinuca, geral.votos[b.id]), votos: geral.votos[b.id], d: L.distancia(pos, b), rumo: L.rumo(pos, b) }))
-    .sort((a, b) => a.d - b.d);
-  conhecidos = todosBares; const todos = todosBares.filter(b => !marcas[b.id]?.oculto && b.d <= 15000);
+  const chave = [base?.quando, base?.bares.length, abertos.length, meus.length];
+  if (!juntos || geralUsado !== geral || chave.some((c, i) => c !== chaveUsada[i])) { chaveUsada = chave; geralUsado = geral; juntos = montar(); const d = juntos.find(b => b.ids?.includes(alvoId)); if (d) alvoId = d.id; }
+  const todosBares = juntos.map(b => { const m = minhaMarca(b), votos = C.contarBar(geral.votos, codigos(b));
+    return { ...b, minha: m.sinuca, oculto: m.oculto, sinuca: C.temSinuca(b.sinuca, m.sinuca, votos), votos, d: L.distancia(pos, b), rumo: L.rumo(pos, b) }; }).sort((a, b) => a.d - b.d);
+  conhecidos = todosBares; const todos = todosBares.filter(b => !b.oculto && b.d <= 15000);
   visiveis = filtro === 'sinuca' ? todos.filter(b => b.sinuca) : todos;
   if (!visiveis.some(b => b.id === alvoId)) alvoId = null;
   const t = visiveis.find(b => b.id === alvoId) || visiveis[0]; alvoId = fixo && t ? t.id : visiveis[0]?.id ?? null;
@@ -112,7 +114,7 @@ function atualizar() {
     $('nome').textContent = alvo.nome;
     $('info').textContent = [textoSinuca(alvo), `${L.minutosAPe(alvo.d)} min a pé`, alvo.rua, alvo.horario].filter(Boolean).join(' · ');
     $('rota').href = `https://www.google.com/maps/dir/?api=1&destination=${alvo.lat},${alvo.lon}&travelmode=walking`;
-    $('marcaSinuca').setAttribute('aria-pressed', marcas[alvo.id]?.sinuca === true); $('marcaNao').setAttribute('aria-pressed', marcas[alvo.id]?.sinuca === false);
+    $('marcaSinuca').setAttribute('aria-pressed', alvo.minha === true); $('marcaNao').setAttribute('aria-pressed', alvo.minha === false);
     if (alvo.d < 25 && chegou !== alvo.id) { chegou = alvo.id; navigator.vibrate?.([120, 80, 120]); }
   }
   $('lista').firstChild.textContent = visiveis.length ? (filtro === 'sinuca' ? 'Com sinuca, do mais perto ao mais longe' : 'Do mais perto ao mais longe') : '';
@@ -124,11 +126,18 @@ function atualizar() {
   }));
   avisos(alvo);
 }
-const textoSinuca = b => b.sinuca && 'Tem sinuca' + (b.votos?.sim ? ` (${b.votos.sim} ${b.votos.sim > 1 ? 'confirmaram' : 'confirmou'})` : '');
+const textoSinuca = b => b.sinuca && (b.provavel && !b.votos?.sim && !b.minha ? 'Deve ter sinuca' : 'Tem sinuca') + (b.votos?.sim ? ` (${b.votos.sim} ${b.votos.sim > 1 ? 'confirmaram' : 'confirmou'})` : '');
+function montar() {
+  const cadastrados = [...geral.bares.filter(g => !meus.some(m => m.id === g.id)), ...meus];
+  return somarBase([...juntarConhecidos(base?.bares || [], cadastrados), ...cadastrados], abertos);
+}
+const codigos = b => [b.id, ...(b.ids || [])];
+const minhaMarca = b => { const m = {}; for (const id of codigos(b).reverse()) Object.assign(m, marcas[id]); return m; };
+const coberto = () => !!(area && pos && pos.lat > area[0] && pos.lat < area[2] && pos.lon > area[1] && pos.lon < area[3]);
 let conhecidos = [], fixo = false; // true quando a pessoa escolheu um bar; senão segue sempre o mais próximo
 function avisos(alvo) {
   let txt = '', bt = '', acao;
-  if (alvo && !base && filtro === 'todos') { // só os bares já conhecidos: o mais perto pode não ser este
+  if (alvo && !base && !coberto() && filtro === 'todos') { // só os bares já conhecidos: o mais perto pode não ser este
     txt = buscando ? 'Procurando mais bares em volta…' : 'O serviço de mapa não respondeu. Estes são só os bares já conhecidos; pode haver outro mais perto.';
     if (!buscando) { bt = 'Tentar de novo'; acao = () => buscar(true); }
   } else if (!alvo && buscando) txt = 'Procurando bares em volta…';
@@ -156,9 +165,9 @@ async function buscar(forcar) {
     for (const raio of [700, 2000, 5000, 15000]) {
       const vistos = [];
       for (let pag = 0; pag < 3; pag++) { const l = await pedir(L.urlBusca(p, 'bar', raio, vistos)); juntar(l, raio); vistos.push(...l.map(x => x.place_id)); if (l.length < 40) break; }
-      if (achados.size >= 15) break;
+      if (achados.size >= 15 || (coberto() && raio >= 2000)) break;
     }
-    for (const termo of ['sinuca', 'snooker', 'bilhar', 'bilhares']) juntar(await pedir(L.urlBusca(p, termo, RAIO_SINUCA)), base.raio);
+    if (!coberto()) for (const termo of ['sinuca', 'snooker', 'bilhar', 'bilhares']) juntar(await pedir(L.urlBusca(p, termo, RAIO_SINUCA)), base.raio);
   } catch { if (!guardado) falhou = Date.now(); }
   if (guardado && !SIMULADO) gravar('base', base);
   buscando = false; atualizar();
@@ -187,7 +196,7 @@ async function sincronizar() {
   try {
     for (const b of [...fila.bares]) { await C.enviarBar(b); fila.bares = fila.bares.filter(x => x.id !== b.id); gravar('fila', fila); }
     for (const [bar, v] of Object.entries(fila.votos)) { await C.enviarVoto(bar, aparelho, v); if (fila.votos[bar] === v) delete fila.votos[bar]; gravar('fila', fila); }
-    geral = await C.baixar(); gravar('geral', geral);
+    geral = await C.baixar(); gravar('geral7', geral);
   } catch (e) { estado = e.status === 401 || e.status === 403 ? 'As marcações compartilhadas estão desligadas: o banco recusou o acesso.' : 'Sem contato com as marcações compartilhadas agora.'; }
   const n = Object.keys(fila.votos).length + fila.bares.length;
   if (estado && n) estado += ' O que você marcou será enviado depois.';
@@ -195,7 +204,8 @@ async function sincronizar() {
   sincronizando = false; atualizar(); if (repetir) { repetir = false; sincronizar(); }
 }
 function marcar(m) {
-  if (typeof m.sinuca === 'boolean') { fila.votos[alvoId] = m.sinuca; gravar('fila', fila); sincronizar(); } marcas[alvoId] = { ...marcas[alvoId], ...m }; gravar('marcas', marcas); fixo = !m.oculto; atualizar(); }
+  const alvo = conhecidos.find(b => b.id === alvoId), ids = alvo ? codigos(alvo) : [alvoId];
+  if (typeof m.sinuca === 'boolean') { for (const id of ids) fila.votos[id] = m.sinuca; gravar('fila', fila); sincronizar(); }  for (const id of ids) marcas[id] = { ...marcas[id], ...m }; gravar('marcas', marcas); fixo = !m.oculto; atualizar(); }
 
 $('fTodos').onclick = () => trocar('todos'); $('fSinuca').onclick = () => trocar('sinuca'); $('comecar').onclick = comecar;
 $('mesa').onclick = e => { const g = e.target.closest('.bola'); if (g) escolher(g.dataset.id); };
@@ -216,14 +226,18 @@ let relogio;
 function recado(t) { $('recado').textContent = t; $('recado').hidden = false; clearTimeout(relogio); relogio = setTimeout(() => { $('recado').hidden = true; }, 6000); }
 const mostrar = (b, t) => { if (filtro === 'sinuca' && !b.sinuca) trocar('todos'); escolher(b.id); scrollTo({ top: 0 }); recado(t + (L.distancia(pos, b) > 15000 ? ' Ele aparece quando você estiver a menos de 15 km.' : '')); };
 $('novoMapa').onclick = async () => {
-  const M = await import('./mapa.js?v=0.6').catch(() => null); if (!M) return recado('Não consegui abrir o mapa. Confira a internet.');
+  const M = await import('./mapa.js?v=0.7').catch(() => null); if (!M) return recado('Não consegui abrir o mapa. Confira a internet.');
   M.abrir({ pos: { ...pos }, sinuca: filtro === 'sinuca', pedir, bares: () => conhecidos,
     salvar: d => { const b = cadastrar(d); mostrar(b, `“${b.nome}” cadastrado.`); },
-    jaExiste: (b, sinuca) => { delete marcas[b.id]?.oculto; escolher(b.id); if (sinuca) { alvoId = b.id; marcar({ sinuca: true }); } mostrar({ ...b, sinuca: b.sinuca || sinuca }, sinuca ? `Sinuca marcada em “${b.nome}”.` : `“${b.nome}” já estava na lista.`); } });
+    jaExiste: (b, sinuca) => { for (const id of codigos(b)) delete marcas[id]?.oculto; escolher(b.id); if (sinuca) { alvoId = b.id; marcar({ sinuca: true }); } mostrar({ ...b, sinuca: b.sinuca || sinuca }, sinuca ? `Sinuca marcada em “${b.nome}”.` : `“${b.nome}” já estava na lista.`); } });
 };
 addEventListener('online', sincronizar); setInterval(() => { if (!document.hidden) sincronizar(); }, 120000); sincronizar();
 document.addEventListener('visibilitychange', async () => { if (!document.hidden) sincronizar(); if (!document.hidden && pos) try { await navigator.wakeLock?.request('screen'); } catch {} });
 
+// Lista pronta: vem junto com o app e funciona sem internet
+fetch('bares-bh.json?v=0.7').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
+  area = j.area; abertos = j.bares.map(([id, nome, lat, lon, rua, s]) => ({ id, nome, lat, lon, rua, sinuca: !!s, provavel: !!s, horario: '' })); atualizar();
+}).catch(() => {}); // sem ela, vale a busca ao vivo
 $('versao').textContent = 'Versão ' + VERSAO; trocar(filtro); quadro();
 if (SIMULADO) comecar(); else navigator.permissions?.query({ name: 'geolocation' }).then(p => { if (p.state === 'granted' && !/iPhone|iPad/.test(navigator.userAgent)) comecar(); }).catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

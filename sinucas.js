@@ -24,15 +24,28 @@ const palavras = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLower
 export function mesmoLugar(a, b) {
   const m = Math.hypot((a.lat - b.lat) * 111195, (a.lon - b.lon) * 111195 * Math.cos(a.lat * Math.PI / 180));
   if (m > 80) return false;
+  if (a.sinuca && b.sinuca && m < 40) return true;
   const p = palavras(b.nome); return palavras(a.nome).some(x => p.includes(x));
 }
 // Junta com o mapa: o mesmo bar aparece uma vez só, com a sinuca marcada.
 export function juntarConhecidos(bares, cadastrados = []) {
   const m = new Map(bares.map(b => [b.id, b]));
   for (const s of SINUCAS) {
-    if (cadastrados.some(c => mesmoLugar(s, c))) continue; // alguém já cadastrou pelo app
-    const igual = m.get(s.id) || bares.find(b => mesmoLugar(s, b));
-    if (igual) m.set(igual.id, { ...igual, rua: igual.rua || s.rua, sinuca: true }); else m.set(s.id, { horario: '', ...s, sinuca: true });
+    if (cadastrados.some(c => mesmoLugar({ ...s, sinuca: true }, c))) continue; // alguém já cadastrou pelo app
+    const igual = m.get(s.id) || bares.find(b => mesmoLugar({ ...s, sinuca: true }, b));
+    if (igual) m.set(igual.id, { ...igual, rua: igual.rua || s.rua, sinuca: true, ids: [...new Set([...(igual.ids || []), s.id])] }); else m.set(s.id, { horario: '', ...s, sinuca: true });
   }
   return [...m.values()];
+}
+// Soma a base pronta sem repetir o que já veio do mapa, da lista de sinuca ou do cadastro.
+export function somarBase(ja, base) {
+  const grade = new Map(), cel = (a, b) => a + ':' + b, g = b => [Math.floor(b.lat / .001), Math.floor(b.lon / .001)];
+  const r = ja.map(b => ({ ...b, ids: [...(b.ids || [])] })); for (const b of r) { const k = cel(...g(b)); grade.get(k)?.push(b) || grade.set(k, [b]); }
+  const novos = [];
+  for (const b of base) {
+    const [y, x] = g(b); let igual;
+    for (let i = -1; i < 2 && !igual; i++) for (let j = -1; j < 2 && !igual; j++) igual = grade.get(cel(y + i, x + j))?.find(o => mesmoLugar(b, o));
+    if (!igual) novos.push(b); else { (igual.ids ||= []).push(b.id); if (b.sinuca && !igual.sinuca) { igual.sinuca = true; igual.provavel = true; } if (!igual.rua) igual.rua = b.rua; }
+  }
+  return [...r, ...novos];
 }

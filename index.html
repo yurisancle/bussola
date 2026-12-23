@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a5c41"><meta name="description" content="Aponta para o bar mais próximo, com ou sem sinuca.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="estilo.css?v=0.6"></head><body>
+<link rel="stylesheet" href="estilo.css?v=0.7"></head><body>
 <main>
 <header><h1>Bússola de Bar</h1>
 <div class="filtro" role="group" aria-label="Tipo de bar"><button id="fTodos" aria-pressed="true">Qualquer bar</button><button id="fSinuca" aria-pressed="false">Com sinuca</button></div></header>
@@ -29,7 +29,7 @@
 
 <section id="lista" hidden><h3></h3><ol></ol>
 <div class="cadastro"><button id="novo">Cadastrar o bar onde estou</button><button id="novoMapa">Cadastrar em outro lugar</button></div> <button id="restaurar" hidden>Mostrar escondidos</button>
-<p class="miudo">Dados: © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> e, em BH, <a href="https://portalbelohorizonte.com.br/o-que-fazer/comer-e-beber/tag/sinuca" target="_blank" rel="noopener">Portal Belo Horizonte</a>. As marcações de sinuca são compartilhadas, sem seu nome, com quem usa o app. Bares escondidos ficam só neste celular. <span id="nuvem"></span> <span id="versao"></span></p></section>
+<p class="miudo">Dados: <a href="FONTES.txt" target="_blank" rel="noopener">Overture Maps Foundation</a>, © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> e, em BH, <a href="https://portalbelohorizonte.com.br/o-que-fazer/comer-e-beber/tag/sinuca" target="_blank" rel="noopener">Portal Belo Horizonte</a>. As marcações de sinuca são compartilhadas, sem seu nome, com quem usa o app. Bares escondidos ficam só neste celular. <span id="nuvem"></span> <span id="versao"></span></p></section>
 </main>
 <dialog id="dlg"><form method="dialog"><h2>Bar onde estou</h2><label for="dNome">Nome do bar</label><input id="dNome" autocomplete="off" maxlength="60">
 <label class="chk"><input type="checkbox" id="dSin"> Tem mesa de sinuca</label><p class="miudo">Com sinuca marcada, o nome e a localização do bar aparecem para todo mundo. Sem ela, ficam só neste celular.</p><p id="dPrec" class="miudo"></p>
@@ -42,4 +42,4 @@
 <p class="miudo">Com sinuca marcada, o bar aparece para todo mundo. Sem ela, fica só neste celular.</p><button class="forte">Salvar neste ponto</button></form>
 <div id="mDup" hidden><p id="mDupTxt"></p><div class="acoes"><button id="mMesmo" type="button" class="forte">É o mesmo</button><button id="mOutro" type="button">É outro bar</button></div></div></dialog>
 <p id="recado" role="status" hidden></p>
-<script type="module" src="app.js?v=0.6"></script></body></html>
+<script type="module" src="app.js?v=0.7"></script></body></html>

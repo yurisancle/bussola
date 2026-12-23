@@ -3,6 +3,18 @@ const URL_BANCO = 'https://mexe-mexe-976c3-default-rtdb.firebaseio.com/bussola';
 const ID = /^[nwrm][0-9a-z]{1,30}$/;
 const eBool = v => typeof v === 'boolean';
 
+// Só votos bem formados: {bar:{aparelho:bool}}
+export function limpar(votos) {
+  const r = {};
+  for (const [bar, v] of Object.entries(votos || {})) if (ID.test(bar) && v && typeof v === 'object') { const l = Object.entries(v).filter(([, x]) => eBool(x)); if (l.length) r[bar] = Object.fromEntries(l); }
+  return r;
+}
+// O mesmo bar pode ter mais de um código (mapa e base pronta): soma todos, um voto por aparelho.
+export function contarBar(votos, ids) {
+  const u = {}; for (const id of [...ids].reverse()) Object.assign(u, votos[id]);
+  const l = Object.values(u); if (!l.length) return undefined;
+  const sim = l.filter(Boolean).length; return { sim, nao: l.length - sim };
+}
 // Junta os votos: {bar:{aparelho:bool}} -> {bar:{sim,nao}}
 export function contar(votos) {
   const r = {};
@@ -28,7 +40,7 @@ async function chamar(caminho, metodo = 'GET', corpo) {
 }
 export async function baixar() {
   const [v, b] = await Promise.all([chamar('votos'), chamar('bares')]);
-  return { votos: contar(v), bares: lerCadastrados(b) };
+  return { votos: limpar(v), bares: lerCadastrados(b) };
 }
 export const enviarVoto = (bar, aparelho, valor) => chamar(`votos/${bar}/${aparelho}`, 'PUT', valor);
 export async function enviarBar({ id, nome, lat, lon }) {
