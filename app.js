@@ -126,7 +126,10 @@ const textoSinuca = b => b.sinuca && 'Tem sinuca' + (b.votos?.sim ? ` (${b.votos
 let fixo = false; // true quando a pessoa escolheu um bar; senão segue sempre o mais próximo
 function avisos(alvo) {
   let txt = '', bt = '', acao;
-  if (!alvo && buscando) txt = 'Procurando bares em volta…';
+  if (alvo && !base && filtro === 'todos') { // só os bares já conhecidos: o mais perto pode não ser este
+    txt = buscando ? 'Procurando mais bares em volta…' : 'O serviço de mapa não respondeu. Estes são só os bares já conhecidos; pode haver outro mais perto.';
+    if (!buscando) { bt = 'Tentar de novo'; acao = () => buscar(true); }
+  } else if (!alvo && buscando) txt = 'Procurando bares em volta…';
   else if (!alvo && falhou) { txt = navigator.onLine ? 'O serviço de mapa não respondeu.' : 'Sem internet para buscar os bares.'; bt = 'Tentar de novo'; acao = () => buscar(true); }
   else if (!alvo && filtro === 'sinuca') { txt = 'Ninguém marcou um bar com sinuca por aqui ainda. Se você conhece um, escolha em “Qualquer bar” e toque em “Tem sinuca”: ele passa a aparecer para todo mundo.'; bt = 'Ver qualquer bar'; acao = () => trocar('todos'); }
   else if (!alvo) { txt = 'Nenhum bar no mapa em 15 km.'; bt = 'Buscar de novo'; acao = () => buscar(true); }
