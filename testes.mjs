@@ -27,7 +27,13 @@ const real = L.lerBares(L.deNominatim([
   { osm_type: 'node', osm_id: 9364436878, lat: '-19.9189831', lon: '-43.9359599', category: 'amenity', type: 'bar', name: 'Black Beer', address: { road: 'Rua dos Carijós', house_number: '478' }, extratags: { opening_hours: 'open' } }]));
 assert.deepEqual(real.map(b => [b.id, Math.round(L.distancia(praca, b)), b.rua, b.horario]), [['n1000464459', 137, 'Rua dos Carijós', ''], ['n9364436878', 276, 'Rua dos Carijós, 478', '']]);
 assert.match(L.urlBusca(praca, 'bar', 700, [1, 2]), /viewbox=-43\.945\d+%2C-19\.912\d+%2C-43\.931\d+%2C-19\.925\d+&exclude_place_ids=1%2C2$/);
-const { juntarConhecidos } = await import('./sinucas.js');
-const j = juntarConhecidos([{ id: 'n4699625412', nome: 'Beerstock', lat: 1, lon: 2, sinuca: false, horario: 'x' }, { id: 'n9', nome: 'Z', sinuca: false }]);
-assert.deepEqual(j.map(b => [b.id, b.sinuca]), [['n4699625412', true], ['n9', false], ['msinucacentral', true]]); assert.equal(j[0].horario, 'x');
+const { juntarConhecidos, SINUCAS, mesmoLugar } = await import('./sinucas.js');
+const n0 = SINUCAS.length; assert.equal(new Set(SINUCAS.map(s => s.id)).size, n0); assert.ok(SINUCAS.every(s => /^[nwrm][0-9a-z]{1,30}$/.test(s.id)));
+const salibas = { id: 'n5', nome: 'Salibas', lat: -19.9181, lon: -43.9262, rua: '', sinuca: false };
+const j = juntarConhecidos([{ id: 'n4699625412', nome: 'Beerstock', lat: -19.9739, lon: -43.9777, sinuca: false, horario: 'x' }, { id: 'n9', nome: 'Z', lat: 0, lon: 0, sinuca: false }]);
+assert.equal(j.length, n0 + 1); assert.equal(j[0].sinuca, true); assert.equal(j[0].horario, 'x'); assert.equal(j[1].sinuca, false);
+const treze = juntarConhecidos([{ id: 'n7', nome: 'Bar Treze', lat: -19.92306, lon: -43.94143, sinuca: false, rua: 'R', horario: '' }]);
+assert.equal(treze.length, n0); assert.equal(treze.find(b => b.id === 'n7').sinuca, true);
+assert.equal(juntarConhecidos([], [{ nome: 'Ponto Chique Bilhares', lat: -19.905, lon: -43.9644 }]).some(b => b.id === 'mpontochic'), false);
+assert.equal(mesmoLugar({ nome: 'Bar A Sinuca', lat: 1, lon: 1 }, { nome: 'Bar B Sinuca', lat: 1, lon: 1 }), false);
 console.log('ok');
