@@ -1,0 +1,39 @@
+@font-face{font-family:Titulo;src:url(titulo.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Archivo;src:url(archivo.woff2);font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--azul:#12398a;--fundo:#0c2963;--branco:#fff;--claro:#d5e0fa;--amarelo:#ffcf2e;--vermelho:#c81e1b;--tinta:#14110f;--linha:#ffffff45}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+/* parede de azulejo de boteco */
+body{margin:0;min-height:100vh;color:var(--branco);font:16px/1.45 Archivo,sans-serif;-webkit-tap-highlight-color:transparent;background:var(--azul) linear-gradient(#ffffff12 2px,#0000 2px) 0 0/48px 48px;background-image:linear-gradient(#ffffff12 2px,#0000 2px),linear-gradient(90deg,#ffffff12 2px,#0000 2px);background-size:48px 48px}
+main{max-width:460px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));text-align:center}
+h1{font:700 30px/1.1 Titulo,serif;margin:0 0 12px;color:var(--amarelo)}h2{font-size:22px;line-height:1.2;margin:4px 0;overflow-wrap:anywhere}p{margin:0}a{color:inherit}
+button,.acoes a{font:600 16px/1.2 Archivo,sans-serif;min-height:44px;border-radius:12px;border:1.5px solid var(--linha);background:var(--azul);color:inherit;padding:10px 16px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+.acoes a.forte{background:var(--amarelo);border-color:var(--amarelo);color:var(--tinta);font-weight:750}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.miudo{font-size:14px;color:var(--claro);margin-top:12px;text-wrap:pretty}
+/* capa */
+.capa main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}.capa h1{font-size:38px;margin-top:10px}
+#inicio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+#comecar{position:relative;width:min(86vw,54vh,360px);aspect-ratio:1;flex:none;padding:0;border:0;border-radius:50%;background:none;filter:drop-shadow(0 16px 18px #0007);transition:transform .15s}
+#comecar svg{position:absolute;inset:0;width:100%;height:100%}
+#comecar span{position:relative;width:62%;color:var(--vermelho);font:700 clamp(27px,9.4vw,40px)/1.05 Titulo,serif;text-wrap:balance}
+#comecar:active{transform:scale(.96)}#comecar:disabled svg{animation:roda 5s linear infinite}#comecar:focus-visible{outline:4px solid #fff;outline-offset:4px}
+#problema{font-size:17px;font-weight:600;text-wrap:balance}#problema:empty{display:none}#inicio .miudo{margin:0}
+/* app */
+#tipos{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px}#tipos::-webkit-scrollbar{display:none}
+#tipos button{flex:none;font-size:15px;padding:8px 14px;border-radius:22px;gap:8px}#tipos i{width:14px;height:14px;border-radius:50%;border:2px solid #fff}
+#tipos [aria-pressed=true]{background:#fff;color:var(--tinta);border-color:#fff}#tipos [aria-pressed=true] i{border-color:#0003}
+#mesa{display:block;width:min(100%,46vh);min-width:270px;margin:10px auto 4px;touch-action:manipulation;animation:entra .45s ease-out}
+#mesa .tampa{cursor:pointer}#mesa text,li text{font-family:Archivo,sans-serif;font-weight:800;text-anchor:middle;dominant-baseline:central}
+#giro{font-weight:700;color:var(--claro);min-height:23px}#giro.certo{color:var(--amarelo)}
+#dist{line-height:1.05;font-family:Titulo,serif;font-weight:700}#dist b{font-size:62px}#dist span{font-size:30px;margin-left:7px}
+#alvo h2{font-size:24px}#info{font-weight:600}#rua{color:var(--claro)}
+.acoes{display:flex;gap:8px;margin-top:12px}.acoes+.acoes{margin-top:8px}.acoes>*{flex:1}
+#fui[aria-pressed=true]{background:#fff;color:var(--tinta);border-color:#fff}
+#lista{margin-top:30px;text-align:left}#placar{font-size:19px}.barra{height:10px;border-radius:5px;background:var(--fundo);overflow:hidden;margin:8px 0 10px}.barra i{display:block;height:100%;background:var(--amarelo)}
+ol{list-style:none;margin:0;padding:0}li{border-bottom:1px solid var(--linha)}
+li button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;padding:10px 0;min-height:58px;cursor:pointer}
+li button:focus-visible{outline:3px solid #fff}li svg{width:38px;height:38px}li b{display:block;font-weight:650;overflow-wrap:anywhere}li small{font-size:14px;color:var(--claro)}
+li .km{font-weight:700;white-space:nowrap}li [aria-current=true] b{color:var(--amarelo)}
+@keyframes entra{from{opacity:0;transform:scale(.75)}}@keyframes roda{to{transform:rotate(360deg)}}
+@media(max-height:480px){.capa h1{margin:0}#inicio{gap:8px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
